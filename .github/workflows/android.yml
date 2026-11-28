@@ -28,6 +28,14 @@ jobs:
       - name: Юнит-тесты
         run: ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee testDebugUnitTest.log
         shell: bash
+      - name: Сводка тестов и схема Room
+        if: always()
+        shell: bash
+        run: |
+          echo "=== Результаты юнит-тестов ==="
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | sed -E 's/hostname=.*//' || true
+          echo "=== Экспортированные схемы Room ==="
+          find schemas -name '*.json' -print -exec cat {} \; || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
