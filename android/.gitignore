@@ -1,0 +1,21 @@
+# Gradle / Android (папка android/ — отдельный проект внутри репозитория)
+.gradle/
+build/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+
+# Оставляем: wrapper и экспортированные схемы Room
+!gradle/wrapper/gradle-wrapper.jar
+!schemas/
