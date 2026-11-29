@@ -17,6 +17,12 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+
+        // Ссылка на манифест справочника (date.txt). По умолчанию — та же, что в desktop-версии
+        // (common/constants.py: db_date_url); переопределяется: ./gradlew -PcatalogManifestUrl=...
+        val manifestUrl = (project.findProperty("catalogManifestUrl") as String?)
+            ?: "https://disk.yandex.ru/i/0AjHf2zhnKITrA"
+        buildConfigField("String", "CATALOG_MANIFEST_URL", "\"$manifestUrl\"")
     }
 
     buildTypes {
@@ -36,6 +42,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        // Robolectric: SQLiteDatabase и org.json в локальных юнит-тестах
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -74,9 +86,12 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.datastore.preferences)
 
     // Графики (Compose-native). Обоснование выбора — в android/README.md.
     implementation(libs.vico.compose.m3)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
 }

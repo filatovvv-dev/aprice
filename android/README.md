@@ -79,3 +79,17 @@ Room экспортирует схему в `android/schemas/` (`room.schemaLoca
 * Vico публикуется в **Maven Central**; MPAndroidChart — только через JitPack (лишний репозиторий и риск недоступности).
 * MPAndroidChart не обновлялся с 2020 года, Vico активно поддерживается.
 * Для задач проекта (гистограмма и линия цен) возможностей Vico достаточно.
+
+## Справочник (каталог марок/моделей)
+
+Справочник — отдельный **read-only** SQLite-файл `filesDir/catalog/aprice.db` (тот же формат, что у
+desktop Builder, схема v2: `manufacturers → models → generations → configurations`). В Room он **не**
+импортируется: Room хранит только `Listing` и `SearchTask`. Читает файл `data/catalog/CatalogRepository`
+(`SQLiteDatabase.openDatabase(..., OPEN_READONLY)`, после замены файла — `reopen()`). С объявлениями
+данные соединяются в Kotlin (`associateBy`), не в SQL.
+
+Обновление — `update/ManifestUpdater`: `date.txt` (1-я строка `DD.MM.YYYY`, 2-я — ссылка на `aprice.db`;
+публичные ссылки Яндекс.Диска разрешаются через API Диска) → загрузка в `aprice.db.tmp` →
+проверка → атомарное переименование → `reopen()`. Дата хранится в DataStore (`catalog_date`).
+Ссылка на манифест: `-PcatalogManifestUrl=...` (по умолчанию как в desktop). UI: Настройки → «Справочник»,
+в т.ч. «Указать файл aprice.db вручную».

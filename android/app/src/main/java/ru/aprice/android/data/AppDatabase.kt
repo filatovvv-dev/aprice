@@ -7,17 +7,17 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 /**
- * База данных приложения (Room), версия 1.
+ * База данных приложения (Room), версия 1: только объявления ([Listing]) и задания ([SearchTask]).
+ *
+ * Справочник автомобилей (марки/модели/поколения/комплектации) здесь **не хранится**: он лежит
+ * отдельным read-only файлом и читается через [ru.aprice.android.data.catalog.CatalogRepository].
+ * Связь объявлений с каталогом выполняется в Kotlin (`associateBy`), а не в SQL.
  *
  * Схема экспортируется в `android/schemas` (параметр KSP `room.schemaLocation`);
  * файлы схем коммитятся в репозиторий и нужны для будущих миграций.
  */
 @Database(
     entities = [
-        Manufacturer::class,
-        Model::class,
-        Generation::class,
-        Configuration::class,
         Listing::class,
         SearchTask::class,
     ],
@@ -26,10 +26,6 @@ import androidx.room.TypeConverters
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun manufacturerDao(): ManufacturerDao
-    abstract fun modelDao(): ModelDao
-    abstract fun generationDao(): GenerationDao
-    abstract fun configurationDao(): ConfigurationDao
     abstract fun searchTaskDao(): SearchTaskDao
     abstract fun listingDao(): ListingDao
 
