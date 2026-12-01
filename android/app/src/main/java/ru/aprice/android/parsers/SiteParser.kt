@@ -6,11 +6,15 @@ import ru.aprice.android.data.SearchTask
 /**
  * Парсер одной площадки объявлений (аналог парсеров desktop-версии).
  *
- * Конвейер: [buildUrl] -> загрузка HTML (через `HttpClient`) -> [parse] -> [postFilter].
+ * Конвейер: [buildUrl] -> загрузка HTML (OkHttp) -> [parse] -> [postFilter].
+ * На этом этапе реализован только [buildUrl] и [siteName].
  */
 interface SiteParser {
-    /** Строит адрес страницы поиска для [task]. */
-    fun buildUrl(task: SearchTask): String
+    /** Короткое имя площадки (`auto.ru`, `drom.ru`, `avito.ru`). */
+    fun siteName(): String
+
+    /** Строит адрес страницы поиска [page] (с 1) по параметрам [criteria]. */
+    fun buildUrl(criteria: SearchCriteria, page: Int = 1): String
 
     /** Разбирает HTML страницы выдачи в список объявлений. */
     suspend fun parse(html: String): List<Listing>
