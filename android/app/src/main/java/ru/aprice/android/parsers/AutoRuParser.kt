@@ -22,6 +22,7 @@ class AutoRuParser : SiteParser {
             .addPathSegment(slug(criteria.brand))
             .addPathSegment(slug(criteria.model))
             .addPathSegment("all")
+            .addPathSegment("") // завершающий «/», как в проверенном примере: .../all/?year_from=...
         criteria.yearFrom?.let { builder.addQueryParameter("year_from", it.toString()) }
         criteria.yearTo?.let { builder.addQueryParameter("year_to", it.toString()) }
         // Порядок — по порядку объявления enum, чтобы URL был детерминирован
