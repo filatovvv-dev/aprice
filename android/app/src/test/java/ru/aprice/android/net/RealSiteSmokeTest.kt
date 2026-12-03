@@ -8,7 +8,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import ru.aprice.android.network.MobileUserAgent
-import ru.aprice.android.parsers.AutoRuParser
+import ru.aprice.android.parsers.autoru.AutoRuParser
 import ru.aprice.android.parsers.AvitoParser
 import ru.aprice.android.parsers.drom.DromParser
 import ru.aprice.android.parsers.Fuel

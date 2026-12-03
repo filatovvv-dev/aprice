@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,29 +32,37 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import ru.aprice.android.APriceApp
 import ru.aprice.android.parsers.SearchCriteria
-import ru.aprice.android.parsers.drom.DromProbe
+import ru.aprice.android.parsers.SiteParser
+import ru.aprice.android.parsers.SiteProbe
+import ru.aprice.android.parsers.autoru.AutoRuParser
+import ru.aprice.android.parsers.drom.DromParser
 
-/** Состояние debug-пробы Drom: идёт ли запрос и текст последнего результата. */
-data class DromProbeUiState(val running: Boolean = false, val text: String? = null)
+/** Площадки, доступные в debug-пробе. */
+enum class ProbeSite(val label: String, val newParser: () -> SiteParser) {
+    DROM("Drom", { DromParser() }),
+    AUTO_RU("Auto.ru", { AutoRuParser() }),
+}
 
-/** ViewModel временной debug-секции «Проверка Drom». */
-class DromProbeViewModel(application: Application) : AndroidViewModel(application) {
-    private val probe = DromProbe(
-        (application as APriceApp).container.httpClient.newBuilder().callTimeout(30, TimeUnit.SECONDS).build(),
-    )
-    private val _state = MutableStateFlow(DromProbeUiState())
+/** Состояние debug-пробы: идёт ли запрос и текст последнего результата. */
+data class SiteProbeUiState(val running: Boolean = false, val text: String? = null)
+
+/** ViewModel временной debug-секции «Проверка сайта». */
+class SiteProbeViewModel(application: Application) : AndroidViewModel(application) {
+    private val client = (application as APriceApp).container.httpClient.newBuilder()
+        .callTimeout(30, TimeUnit.SECONDS).build()
+    private val _state = MutableStateFlow(SiteProbeUiState())
 
     /** Текущее состояние. */
-    val state: StateFlow<DromProbeUiState> = _state.asStateFlow()
+    val state: StateFlow<SiteProbeUiState> = _state.asStateFlow()
 
-    /** Запускает заход на Drom по введённым параметрам. */
-    fun run(brand: String, model: String, yearFrom: String, yearTo: String) {
+    /** Запускает заход на выбранную площадку по введённым параметрам. */
+    fun run(site: ProbeSite, brand: String, model: String, yearFrom: String, yearTo: String) {
         if (_state.value.running) return
         if (brand.isBlank() || model.isBlank()) {
-            _state.value = DromProbeUiState(text = "Укажите марку и модель")
+            _state.value = SiteProbeUiState(text = "Укажите марку и модель")
             return
         }
-        _state.value = DromProbeUiState(running = true)
+        _state.value = SiteProbeUiState(running = true)
         viewModelScope.launch {
             val criteria = SearchCriteria(
                 brand = brand,
@@ -59,24 +70,35 @@ class DromProbeViewModel(application: Application) : AndroidViewModel(applicatio
                 yearFrom = yearFrom.trim().toIntOrNull(),
                 yearTo = yearTo.trim().toIntOrNull(),
             )
-            _state.value = DromProbeUiState(text = probe.run(criteria).toText())
+            _state.value = SiteProbeUiState(text = SiteProbe(client, site.newParser()).run(criteria).toText())
         }
     }
 }
 
 /**
- * ВРЕМЕННАЯ debug-секция «Проверка Drom» (показывается только в debug-сборках; будет удалена).
- * Позволяет с устройства проверить, что Drom отдаёт и парсится с мобильного IP.
+ * ВРЕМЕННАЯ debug-секция «Проверка сайта» (показывается только в debug-сборках; будет удалена).
+ * Выбор сайта (Drom | Auto.ru), общие поля и кнопка «Сходить»: с устройства проверяется, что
+ * сайт отдаётся и парсится с мобильного IP.
  */
 @Composable
-fun DromProbeSection(viewModel: DromProbeViewModel = viewModel()) {
+fun SiteProbeSection(viewModel: SiteProbeViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
+    var site by rememberSaveable { mutableStateOf(ProbeSite.DROM) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     var brand by rememberSaveable { mutableStateOf("Ford") }
     var model by rememberSaveable { mutableStateOf("Focus") }
     var yearFrom by rememberSaveable { mutableStateOf("2021") }
     var yearTo by rememberSaveable { mutableStateOf("2023") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Проверка Drom (debug)", style = MaterialTheme.typography.titleLarge)
+        Text("Проверка сайта (debug)", style = MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Сайт: ${site.label} ▾")
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            ProbeSite.entries.forEach { option ->
+                DropdownMenuItem(text = { Text(option.label) }, onClick = { site = option; menuOpen = false })
+            }
+        }
         OutlinedTextField(brand, { brand = it }, label = { Text("Марка") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(model, { model = it }, label = { Text("Модель") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
@@ -87,9 +109,11 @@ fun DromProbeSection(viewModel: DromProbeViewModel = viewModel()) {
             yearTo, { yearTo = it }, label = { Text("Год до") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
         )
-        Button(onClick = { viewModel.run(brand, model, yearFrom, yearTo) }, enabled = !state.running, modifier = Modifier.fillMaxWidth()) {
-            Text("Сходить")
-        }
+        Button(
+            onClick = { viewModel.run(site, brand, model, yearFrom, yearTo) },
+            enabled = !state.running,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Сходить") }
         if (state.running) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         state.text?.let { Text(it) }
     }

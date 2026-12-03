@@ -1,6 +1,7 @@
 package ru.aprice.android.parsers
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import ru.aprice.android.parsers.autoru.AutoRuParser
 import ru.aprice.android.parsers.drom.DromParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

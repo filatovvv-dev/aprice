@@ -49,7 +49,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     onPickFile = { pickFile.launch(arrayOf("*/*")) },
                 )
                 // Временная секция для проверки Drom с устройства; только в debug-сборках
-                if (BuildConfig.DEBUG) DromProbeSection()
+                if (BuildConfig.DEBUG) SiteProbeSection()
             }
         }
     }
