@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ru.aprice.android.BuildConfig
 
 /**
  * Экран настроек. Секция «Справочник»: дата установленного каталога, проверка и установка
@@ -35,12 +36,21 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
     }
     ScreenScaffold(title = "Настройки", onBack = onBack) { padding ->
         ScreenBody(padding) {
-            CatalogSection(
-                state = state,
-                onCheck = viewModel::checkForUpdates,
-                onDownload = viewModel::downloadAndInstall,
-                onPickFile = { pickFile.launch(arrayOf("*/*")) },
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                CatalogSection(
+                    state = state,
+                    onCheck = viewModel::checkForUpdates,
+                    onDownload = viewModel::downloadAndInstall,
+                    onPickFile = { pickFile.launch(arrayOf("*/*")) },
+                )
+                // Временная секция для проверки Drom с устройства; только в debug-сборках
+                if (BuildConfig.DEBUG) DromProbeSection()
+            }
         }
     }
 }
@@ -54,9 +64,7 @@ fun CatalogSection(
     onPickFile: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Справочник", style = MaterialTheme.typography.titleLarge)

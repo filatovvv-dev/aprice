@@ -1,8 +1,6 @@
 package ru.aprice.android.parsers
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import ru.aprice.android.data.Listing
-import ru.aprice.android.data.SearchTask
 
 /**
  * Парсер Avito. Пока реализован только [buildUrl]; разбор HTML — отдельная задача.
@@ -29,9 +27,9 @@ class AvitoParser : SiteParser {
         return builder.build().toString()
     }
 
-    override suspend fun parse(html: String): List<Listing> = emptyList()
+    override suspend fun parse(html: String, criteria: SearchCriteria): List<ParsedListing> = emptyList()
 
-    override fun postFilter(listings: List<Listing>, task: SearchTask): List<Listing> = listings
+    override fun postFilter(listings: List<ParsedListing>, criteria: SearchCriteria): List<ParsedListing> = listings
 
     private companion object {
         const val BASE_URL = "https://www.avito.ru/"
