@@ -6,11 +6,14 @@ on:
     branches: [main, "feature/android-**"]
     paths: ["android/**", ".github/workflows/android.yml"]
   pull_request:
+    # labeled — для метки run-network-smoke (job network-smoke); основной job на неё не реагирует
+    types: [opened, synchronize, reopened, labeled]
     paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 jobs:
   build:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,4 +49,43 @@ jobs:
             android/app/build/test-results/
             android/app/build/outputs/apk/debug/*.apk
             android/schemas/
+          if-no-files-found: warn
+
+  # Пробный заход на реальные сайты (auto.ru, drom.ru, avito.ru): только вручную
+  # (workflow_dispatch) или по метке PR «run-network-smoke». Ничего не публикует наружу —
+  # результаты лежат только в артефакте workflow.
+  network-smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-network-smoke'))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    env:
+      RUN_NETWORK_SMOKE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Сетевой пробник
+        run: ./gradlew :app:testDebugUnitTest --tests "*RealSiteSmokeTest*" -i --stacktrace 2>&1 | tee smoke.log
+        shell: bash
+      - name: Сводка пробника
+        if: always()
+        shell: bash
+        run: |
+          echo "=== SMOKE ==="
+          grep -h "SMOKE site=" smoke.log || true
+          ls -l app/build/outputs/smoke/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-smoke
+          path: |
+            android/app/build/outputs/smoke/
+            android/smoke.log
           if-no-files-found: warn
