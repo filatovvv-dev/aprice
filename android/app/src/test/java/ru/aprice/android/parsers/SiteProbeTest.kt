@@ -73,6 +73,6 @@ class SiteProbeTest {
         val r = probe.run(SearchCriteria("Ford", "Focus"))
         assertNull(r.status)
         assertNotNull(r.error)
-        assertTrue(r.toText().startsWith("URL:"))
+        assertTrue(r.toText().startsWith("Сайт:"))
     }
 }
