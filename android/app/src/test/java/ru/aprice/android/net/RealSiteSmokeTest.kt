@@ -10,7 +10,7 @@ import org.junit.experimental.categories.Category
 import ru.aprice.android.network.MobileUserAgent
 import ru.aprice.android.parsers.AutoRuParser
 import ru.aprice.android.parsers.AvitoParser
-import ru.aprice.android.parsers.DromParser
+import ru.aprice.android.parsers.drom.DromParser
 import ru.aprice.android.parsers.Fuel
 import ru.aprice.android.parsers.SearchCriteria
 import ru.aprice.android.parsers.SiteParser

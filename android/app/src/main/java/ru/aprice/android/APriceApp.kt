@@ -22,6 +22,9 @@ class APriceApp : Application() {
 class AppContainer(context: Context) {
     private val catalogFile = CatalogRepository.catalogFile(context)
 
+    /** Общий HTTP-клиент (мобильный User-Agent). */
+    val httpClient = createOkHttpClient()
+
     /** Читатель справочника. */
     val catalogRepository = CatalogRepository(catalogFile)
 
@@ -30,7 +33,7 @@ class AppContainer(context: Context) {
 
     /** Проверка и загрузка обновлений справочника. */
     val manifestUpdater = ManifestUpdater(
-        client = createOkHttpClient(),
+        client = httpClient,
         repository = catalogRepository,
         dateStore = catalogDateStore,
         databaseFile = catalogFile,
