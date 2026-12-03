@@ -1,4 +1,4 @@
-package ru.aprice.android.parsers.drom
+package ru.aprice.android.parsers
 
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -11,17 +11,22 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import ru.aprice.android.parsers.SearchCriteria
+import ru.aprice.android.parsers.autoru.AutoRuFixture
+import ru.aprice.android.parsers.autoru.AutoRuParser
+import ru.aprice.android.parsers.drom.DromFixture
+import ru.aprice.android.parsers.drom.DromParser
 
-class DromProbeTest {
+class SiteProbeTest {
     private lateinit var server: MockWebServer
-    private lateinit var probe: DromProbe
+    private lateinit var probe: SiteProbe
 
     @Before
     fun setUp() {
         server = MockWebServer().apply { start() }
-        probe = DromProbe(OkHttpClient(), DromParser(DromFixture.clock)) { server.url("/search").toString() }
+        probe = probeFor(DromParser(DromFixture.clock))
     }
+
+    private fun probeFor(parser: SiteParser) = SiteProbe(OkHttpClient(), parser) { server.url("/search").toString() }
 
     @After
     fun tearDown() = server.shutdown()
@@ -36,8 +41,21 @@ class DromProbeTest {
         assertTrue(r.filtered in 1 until 10)
         assertEquals(3, r.preview.size)
         assertTrue(r.preview.all { it.year == 2022 })
-        assertTrue(r.toText().contains("Распарсено 10 объявлений"))
+        assertEquals(1, r.main) // из 10 карточек в основной выдаче только одна
+        assertTrue(r.toText().contains("Распарсено 10, main 1, после фильтра ${r.filtered}"))
         assertTrue(r.toText().contains("Ford Focus, 2022 — 2 700 000 ₽"))
+    }
+
+    @Test
+    fun autoRuFixtureThroughProbe() = runBlocking {
+        probe = probeFor(AutoRuParser())
+        server.enqueue(MockResponse().setBody(AutoRuFixture.html))
+        val r = probe.run(SearchCriteria("Ford", "Focus", yearFrom = 2021, yearTo = 2023))
+        assertEquals("auto.ru", r.site)
+        assertEquals(3, r.parsed)
+        assertEquals(3, r.main)
+        assertEquals(3, r.filtered)
+        assertTrue(r.toText().contains("Ford Focus Active IV — 1 400 000 ₽"))
     }
 
     @Test
@@ -55,6 +73,6 @@ class DromProbeTest {
         val r = probe.run(SearchCriteria("Ford", "Focus"))
         assertNull(r.status)
         assertNotNull(r.error)
-        assertTrue(r.toText().startsWith("URL:"))
+        assertTrue(r.toText().startsWith("Сайт:"))
     }
 }
